@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.egg-info/
+.coverage
+
+# Private maintainer notes. Never commit this file.
+MAINTAINER_LOCAL.md
