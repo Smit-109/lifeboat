@@ -31,7 +31,7 @@ Exit code is `1` when documentation gaps are found and `0` when all automated ch
 
 - README, contribution guidance, security reporting instructions, and license file
 - A conventional `tests/` or `test/` directory
-- Whether the README appears to mention test and release instructions
+- Whether the README, contribution guide, or common release documents mention test and release instructions
 - Human handover and access recovery prompts that require a real drill
 
 The text checks are intentionally simple and may miss valid documentation in unusual locations or wording. Review each result. Lifeboat must not be used to publish credentials or private account recovery details.

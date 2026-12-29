@@ -4,9 +4,10 @@ Issues and pull requests are welcome. Keep checks explainable, local by default,
 
 ## Setup and checks
 
-Use Python 3.11 or newer. From the repository root run:
+Use Python 3.11 or newer. From the repository root install Lifeboat in editable mode, then run the checks:
 
 ```sh
+python3 -m pip install -e .
 python3 -m unittest discover -s tests -v
 python3 -m lifeboat --help
 python3 -m lifeboat .
