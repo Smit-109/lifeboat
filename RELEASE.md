@@ -17,7 +17,16 @@ python -m tarfile -l candidate/*.tar.gz
 sha256sum candidate/*
 ```
 
-Inspect both manifests, license, metadata, README rendering and links. Keep credentials, private notes, caches and unrelated artifacts out. The wheel should contain only Lifeboat and its distribution metadata. Check a clean installation in a second environment.
+Inspect both manifests, license, metadata and the rendered [package description](docs/pypi.md). The project README uses repository-relative links, so keep the package description self-contained with absolute URLs.
+
+Verify links from the actual source archive. Use only the reviewed archive you just built and a fresh directory.
+
+```sh
+python -m tarfile -e candidate/*.tar.gz unpacked
+(cd unpacked/lifeboat_oss-* && python -I -m unittest discover -s tests -p test_distribution.py -v)
+```
+
+Keep credentials, private notes, caches and unrelated artifacts out. The wheel should contain only Lifeboat and its distribution metadata. Check a clean installation in a second environment.
 
 ```sh
 python3 -m venv .smoke
