@@ -1,0 +1,34 @@
+name: Lifeboat repository handover
+description: Review local continuity signals and add a handover checklist to the job summary.
+branding:
+  icon: life-buoy
+  color: blue
+inputs:
+  fail-on-missing:
+    description: Fail when expected documentation is missing. Incomplete scans always fail.
+    default: 'false'
+    required: false
+runs:
+  using: composite
+  steps:
+    - name: Check handover documentation
+      shell: bash
+      env:
+        FAIL_ON_MISSING: ${{ inputs.fail-on-missing }}
+      run: |
+        set -eu
+        case "$FAIL_ON_MISSING" in
+          true|false) ;;
+          *) echo 'fail-on-missing must be true or false' >&2; exit 2 ;;
+        esac
+        cd "$GITHUB_ACTION_PATH"
+        python3 -I -S -c '
+        import os, sys
+        sys.path.insert(0, "src")
+        from lifeboat.cli import main
+        status = main()
+        if status == 1 and os.environ["FAIL_ON_MISSING"] == "false":
+            print("Documentation gaps found. Review the job summary.", file=sys.stderr)
+            status = 0
+        raise SystemExit(status)
+        ' --markdown -- "$GITHUB_WORKSPACE" >> "$GITHUB_STEP_SUMMARY"

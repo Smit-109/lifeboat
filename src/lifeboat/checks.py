@@ -1,7 +1,11 @@
 """Small, explainable repository checks. No network access or code execution."""
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
+
+from lifeboat.config import Config
+from lifeboat.inventory import Entry, inventory
 
 
 @dataclass(frozen=True)
@@ -11,76 +15,161 @@ class Finding:
     title: str
     detail: str
     suggestion: str
+    evidence: tuple[str, ...] = ()
 
 
-def _has_file(root: Path, *names: str) -> bool:
-    return any((root / name).is_file() for name in names)
+# Match command-shaped text, not badges, package version strings or "test suite".
+TEST = re.compile(
+    r"(?<![\w./-])(?:python[\d.]*(?: -[IP])? -m (?:unittest|pytest)|"
+    r"(?:npm|pnpm|yarn|bun)(?: run)? test|go test|cargo(?: \+nightly)? test|"
+    r"make (?:test|check)|(?:\./)?(?:mvnw? (?:clean )?(?:test|verify)|gradlew? test)|dotnet test|rake test|"
+    r"(?:bin/)?bats (?:--tap )?test|bundle exec rspec)(?=$|[\s`.,;:)])"
+    r"|(?:^|[`$] ?|[Rr]un |via |using |with |uv run |poetry run )(?:pytest|tox|nox)(?=$|[\s`.,;:)])"
+    r"|^\$ rake$",
+)
+RELEASE = re.compile(
+    r"\b(?:(?:npm|cargo|gem|uv) publish|twine upload|goreleaser release|"
+    r"(?:cut|create|prepare|publish|tag|make) (?:a |the )?(?:new )?(?:github )?release(?! notes)|"
+    r"(?:push|create) (?:a |the )?(?:version|release) tag)\b",
+    re.IGNORECASE,
+)
+
+# key, title, observable signal, action
+CHECKS = (
+    (
+        "readme",
+        "Project overview",
+        "a nonblank root README",
+        "Add a README with the purpose, prerequisites and a first working example.",
+    ),
+    (
+        "contributing",
+        "Contribution guide",
+        "a CONTRIBUTING document in a supported location",
+        "Check for shared guidelines first. Document setup, checks and how to submit a change.",
+    ),
+    (
+        "security",
+        "Security policy file",
+        "a nonempty SECURITY file",
+        "Look for an organization policy. Document and verify a private reporting route.",
+    ),
+    (
+        "license",
+        "License file",
+        "a recognized nonempty root license file",
+        "Confirm reuse terms with the rights holders and include the appropriate license.",
+    ),
+    (
+        "tests",
+        "Test layout",
+        "a conventional test directory or root test filename",
+        "Identify the test location. For a monorepo, scan each package separately.",
+    ),
+    (
+        "test_guidance",
+        "Test instructions",
+        "a recognized test command in contributor documentation",
+        "Document the exact local test command, prerequisites and expected result.",
+    ),
+    (
+        "release_guidance",
+        "Release handover",
+        "a named release guide or release instruction",
+        "Write a RELEASE.md covering versioning, permissions, publishing and rollback.",
+    ),
+)
+
+MANUAL = (
+    Finding(
+        "onboarding",
+        "manual",
+        "First use",
+        "File presence cannot establish that setup works.",
+        "Have a newcomer follow the README in a clean environment and reproduce the first example.",
+    ),
+    Finding(
+        "handover_drill",
+        "manual",
+        "Second-person handover drill",
+        "Documentation cannot establish that a backup maintainer can take over.",
+        "Ask a second person to run tests, triage an issue and rehearse a release without publishing. Record where they needed help.",
+    ),
+    Finding(
+        "access_recovery",
+        "manual",
+        "Access and recovery",
+        "Account ownership, private reporting channels and permissions are outside this scan.",
+        "Privately verify backup owners, recovery and credential rotation. Keep secrets out of reports.",
+    ),
+)
 
 
-def scan(root: Path) -> list[Finding]:
-    """Inspect repository metadata and docs without executing repository content."""
-    root = root.resolve()
-    if not root.is_dir():
-        raise NotADirectoryError(root)
+def _signals(key: str, entries: list[Entry]) -> tuple[str, tuple[str, ...]]:
+    roles = {
+        "test_guidance": {"readme", "contributing", "guide"},
+        "release_guidance": {"readme", "contributing", "guide", "release"},
+    }.get(key, {key})
+    relevant = [e for e in entries if e.role in roles]
+    for entry in relevant:
+        if entry.problem:
+            continue
+        if key in ("test_guidance", "release_guidance") and entry.role != "release":
+            pattern = TEST if key == "test_guidance" else RELEASE
+            for number, line in enumerate(entry.text.splitlines(), 1):
+                if key == "test_guidance" and re.search(
+                    r"-D(?:skipTests|maven\.test\.skip)(?:=true)?(?:[\s`]|$)", line
+                ):
+                    continue
+                if pattern.search(" ".join(line.split())):
+                    return "present", (f"{entry.path}:{number}",)
+        else:
+            return "present", (entry.path,)
 
-    readme = _has_file(root, "README.md", "README.rst", "README.txt", "README")
-    contributing = _has_file(root, "CONTRIBUTING.md", ".github/CONTRIBUTING.md")
-    security = _has_file(root, "SECURITY.md", ".github/SECURITY.md")
-    license_file = _has_file(root, "LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING")
-    tests_dir = (root / "tests").is_dir() or (root / "test").is_dir()
-
-    readme_text = ""
-    for name in ("README.md", "README.rst", "README.txt", "README"):
-        file = root / name
-        if file.is_file():
-            try:
-                readme_text = file.read_text(encoding="utf-8", errors="replace").lower()
-            except OSError:
-                pass
-            break
-
-    guidance_files = [
-        root / name
-        for name in (
-            "README.md", "README.rst", "README.txt", "README",
-            "CONTRIBUTING.md", ".github/CONTRIBUTING.md",
-            "docs/CONTRIBUTING.md", "docs/contributing.md",
-            "docs/dev/contributing.rst", "docs/dev/contributing.md",
+    problems = [
+        f"{e.path} ({e.problem})"
+        for e in entries
+        if e.problem
+        and (
+            e.role in roles
+            or (e.role == "folder" and key not in {"readme", "tests", "license"})
         )
     ]
-    guidance_text = "\n".join(
-        file.read_text(encoding="utf-8", errors="replace").lower()
-        for file in guidance_files
-        if file.is_file()
-    )
-    release_files = (
-        "RELEASE.md", "RELEASING.md", "docs/RELEASE.md", "docs/RELEASING.md",
-        "docs/community/release-process.rst", "docs/community/release-process.md",
-    )
-    release_text = ""
-    for name in release_files:
-        file = root / name
-        if file.is_file():
-            release_text += file.read_text(encoding="utf-8", errors="replace").lower()
-    release_terms = ("release", "publish", "deploy", "version")
-    has_release_guidance = any(term in readme_text for term in release_terms) or bool(release_text)
-    has_test_guidance = any(term in guidance_text for term in ("pytest", "unittest", "tox", "nox", "run tests", "test suite"))
+    if problems:
+        return "unknown", tuple(problems)
+    return "missing", tuple(e.path for e in relevant)
 
-    checks = [
-        ("readme", readme, "Project overview", "A README is present." if readme else "No README was found at the repository root.", "Add a README with purpose, installation, and a first working example."),
-        ("contributing", contributing, "Contribution instructions", "Contribution guidance is present." if contributing else "No contribution guide was found.", "Document setup, checks, pull request expectations, and how to ask questions."),
-        ("security", security, "Private security reporting", "A security policy file is present." if security else "No SECURITY.md was found.", "Add a private vulnerability reporting route. Do not ask people to post sensitive reports publicly."),
-        ("license", license_file, "License clarity", "A license file is present." if license_file else "No recognized license file was found.", "Choose and add a license before inviting reuse or external contributions."),
-        ("tests", tests_dir, "Test entry point", "A tests/ or test/ directory is present." if tests_dir else "No conventional tests/ or test/ directory was found.", "Document a reliable test command and keep it runnable by a new contributor."),
-        ("test_guidance", has_test_guidance, "Test command documentation", "The README or contribution guide appears to mention how to run checks." if has_test_guidance else "No test command was detected in the README or contribution guide.", "Document the exact command contributors should run and what success looks like."),
-        ("release_guidance", has_release_guidance, "Release handover", "The README or a release document mentions release steps." if has_release_guidance else "No release instructions were detected.", "Write down versioning, release steps, and required permissions so another maintainer can rehearse them."),
-    ]
-    results = [
-        Finding(key, "present" if ok else "missing", title, detail, suggestion)
-        for key, ok, title, detail, suggestion in checks
-    ]
-    results.extend([
-        Finding("handover_drill", "manual", "Second-person handover drill", "A file scan cannot verify that another person can actually maintain the project.", "Ask someone unfamiliar with the repo to run tests, triage a routine issue, and follow release instructions. Record every point where they need private help."),
-        Finding("access_recovery", "manual", "Access and recovery", "Repository permissions, account recovery, domains, and secrets are not inspected.", "Privately document who can recover critical accounts and rotate credentials. Never put credentials in this repository."),
-    ])
-    return results
+
+def scan(root: Path, config: Config | None = None) -> list[Finding]:
+    """Inspect one project root. Every signal is scoped to the chosen policy."""
+    config = config or Config()
+    if not root.is_dir():
+        raise NotADirectoryError("expected an existing, readable repository directory")
+    entries = inventory(root, config)
+    findings = []
+    for key, title, signal, suggestion in CHECKS:
+        if key in config.skip:
+            findings.append(
+                Finding(
+                    key,
+                    "skipped",
+                    title,
+                    "Disabled by caller policy.",
+                    "Review applicability before sharing.",
+                )
+            )
+            continue
+        status, evidence = _signals(key, entries)
+        if status == "unknown":
+            detail = "Could not check for " + signal + "."
+            suggestion = (
+                "Review the skipped input and retry with readable regular files."
+            )
+        else:
+            detail = (
+                ("Found " if status == "present" else "Did not detect ") + signal + "."
+            )
+        if config.exclude or config.guides:
+            detail += " Custom paths applied."
+        findings.append(Finding(key, status, title, detail, suggestion, evidence))
+    return findings + list(MANUAL)

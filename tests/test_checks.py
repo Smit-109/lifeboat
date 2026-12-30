@@ -19,11 +19,21 @@ class ScanTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             (root / "tests").mkdir()
-            (root / "README.md").write_text("Run tests with python -m unittest. See RELEASE.md.", encoding="utf-8")
+            (root / "README.md").write_text(
+                "Run tests with python -m unittest. See RELEASE.md.", encoding="utf-8"
+            )
             for name in ("CONTRIBUTING.md", "SECURITY.md", "LICENSE", "RELEASE.md"):
                 (root / name).write_text("Project guidance", encoding="utf-8")
             results = {item.key: item for item in scan(root)}
-        for key in ("readme", "contributing", "security", "license", "tests", "test_guidance", "release_guidance"):
+        for key in (
+            "readme",
+            "contributing",
+            "security",
+            "license",
+            "tests",
+            "test_guidance",
+            "release_guidance",
+        ):
             self.assertEqual(results[key].status, "present", key)
 
     def test_finds_guidance_in_contributing_and_docs(self):
@@ -32,8 +42,12 @@ class ScanTests(unittest.TestCase):
             (root / "README.md").write_text("Project overview", encoding="utf-8")
             (root / "docs/dev").mkdir(parents=True)
             (root / "docs/community").mkdir(parents=True)
-            (root / "docs/dev/contributing.rst").write_text("Run pytest to check changes.", encoding="utf-8")
-            (root / "docs/community/release-process.rst").write_text("Release process", encoding="utf-8")
+            (root / "docs/dev/contributing.rst").write_text(
+                "Run pytest to check changes.", encoding="utf-8"
+            )
+            (root / "docs/community/release-process.rst").write_text(
+                "Release process", encoding="utf-8"
+            )
             results = {item.key: item for item in scan(root)}
         self.assertEqual(results["test_guidance"].status, "present")
         self.assertEqual(results["release_guidance"].status, "present")
