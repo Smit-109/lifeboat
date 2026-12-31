@@ -4,9 +4,11 @@
 
 ## How to verify
 
-- [ ] `python -m unittest discover -s tests -v`
-- [ ] `python -m lifeboat --help`
+- [ ] `python -I -m unittest discover -s tests -v`
+- [ ] `lifeboat --help`
 - [ ] Documentation updated when behavior changed
+- [ ] Sample reports regenerated if report output changed
+- [ ] Positive and negative fixtures cover any new signal
 
 ## Safety and compatibility
 

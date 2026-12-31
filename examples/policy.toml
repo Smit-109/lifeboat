@@ -1,0 +1,3 @@
+# For a documentation-only project without releases or executable tests.
+skip = ["tests", "test_guidance", "release_guidance"]
+exclude = ["docs/community"]

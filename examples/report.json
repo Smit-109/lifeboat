@@ -1,0 +1,91 @@
+[
+  {
+    "key": "readme",
+    "status": "present",
+    "title": "Project overview",
+    "detail": "Found a nonblank root README.",
+    "suggestion": "Add a README with the purpose, prerequisites and a first working example.",
+    "evidence": [
+      "README.md"
+    ]
+  },
+  {
+    "key": "contributing",
+    "status": "present",
+    "title": "Contribution guide",
+    "detail": "Found a CONTRIBUTING document in a supported location.",
+    "suggestion": "Check for shared guidelines first. Document setup, checks and how to submit a change.",
+    "evidence": [
+      "CONTRIBUTING.md"
+    ]
+  },
+  {
+    "key": "security",
+    "status": "missing",
+    "title": "Security policy file",
+    "detail": "Did not detect a nonempty SECURITY file.",
+    "suggestion": "Look for an organization policy. Document and verify a private reporting route.",
+    "evidence": []
+  },
+  {
+    "key": "license",
+    "status": "missing",
+    "title": "License file",
+    "detail": "Did not detect a recognized nonempty root license file.",
+    "suggestion": "Confirm reuse terms with the rights holders and include the appropriate license.",
+    "evidence": []
+  },
+  {
+    "key": "tests",
+    "status": "missing",
+    "title": "Test layout",
+    "detail": "Did not detect a conventional test directory or root test filename.",
+    "suggestion": "Identify the test location. For a monorepo, scan each package separately.",
+    "evidence": []
+  },
+  {
+    "key": "test_guidance",
+    "status": "present",
+    "title": "Test instructions",
+    "detail": "Found a recognized test command in contributor documentation.",
+    "suggestion": "Document the exact local test command, prerequisites and expected result.",
+    "evidence": [
+      "README.md:5"
+    ]
+  },
+  {
+    "key": "release_guidance",
+    "status": "missing",
+    "title": "Release handover",
+    "detail": "Did not detect a named release guide or release instruction.",
+    "suggestion": "Write a RELEASE.md covering versioning, permissions, publishing and rollback.",
+    "evidence": [
+      "CONTRIBUTING.md",
+      "README.md"
+    ]
+  },
+  {
+    "key": "onboarding",
+    "status": "manual",
+    "title": "First use",
+    "detail": "File presence cannot establish that setup works.",
+    "suggestion": "Have a newcomer follow the README in a clean environment and reproduce the first example.",
+    "evidence": []
+  },
+  {
+    "key": "handover_drill",
+    "status": "manual",
+    "title": "Second-person handover drill",
+    "detail": "Documentation cannot establish that a backup maintainer can take over.",
+    "suggestion": "Ask a second person to run tests, triage an issue and rehearse a release without publishing. Record where they needed help.",
+    "evidence": []
+  },
+  {
+    "key": "access_recovery",
+    "status": "manual",
+    "title": "Access and recovery",
+    "detail": "Account ownership, private reporting channels and permissions are outside this scan.",
+    "suggestion": "Privately verify backup owners, recovery and credential rotation. Keep secrets out of reports.",
+    "evidence": []
+  }
+]

@@ -1,0 +1,45 @@
+Lifeboat continuity check
+
+3 present | 4 missing | 3 manual
+Signals need human review. A clean scan cannot prove handover readiness.
+
+[ok] Project overview
+    Found a nonblank root README.
+    Evidence: README.md
+
+[ok] Contribution guide
+    Found a CONTRIBUTING document in a supported location.
+    Evidence: CONTRIBUTING.md
+
+[todo] Security policy file
+    Did not detect a nonempty SECURITY file.
+    Next step: Look for an organization policy. Document and verify a private reporting route.
+
+[todo] License file
+    Did not detect a recognized nonempty root license file.
+    Next step: Confirm reuse terms with the rights holders and include the appropriate license.
+
+[todo] Test layout
+    Did not detect a conventional test directory or root test filename.
+    Next step: Identify the test location. For a monorepo, scan each package separately.
+
+[ok] Test instructions
+    Found a recognized test command in contributor documentation.
+    Evidence: README.md:5
+
+[todo] Release handover
+    Did not detect a named release guide or release instruction.
+    Searched: CONTRIBUTING.md, README.md
+    Next step: Write a RELEASE.md covering versioning, permissions, publishing and rollback.
+
+[human] First use
+    File presence cannot establish that setup works.
+    Next step: Have a newcomer follow the README in a clean environment and reproduce the first example.
+
+[human] Second-person handover drill
+    Documentation cannot establish that a backup maintainer can take over.
+    Next step: Ask a second person to run tests, triage an issue and rehearse a release without publishing. Record where they needed help.
+
+[human] Access and recovery
+    Account ownership, private reporting channels and permissions are outside this scan.
+    Next step: Privately verify backup owners, recovery and credential rotation. Keep secrets out of reports.

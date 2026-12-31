@@ -1,50 +1,70 @@
 # Lifeboat
 
-Lifeboat is a local-first continuity checklist for open-source repositories. It spots missing project guidance and gives maintainers a short list of handover questions to rehearse with another person.
+**Could another maintainer take over tomorrow?** Lifeboat finds the documents a backup maintainer would need, points to the lines that look like test or release commands, and turns the gaps into a handover checklist.
 
-This early version checks repository files and README text only. It does not access the network, execute repository code, inspect GitHub permissions, evaluate code quality, or prove that a project is healthy.
+Run it on a local directory with Python 3.11+. The scanner uses only the standard library. No Git history, account, network calls, telemetry or execution of the project under review.
 
-## Requirements
+## Try it in a checkout
 
-Python 3.11 or newer. The runtime uses only the Python standard library.
+From a trusted checkout of this version of Lifeboat, run the included example without installing anything.
 
-## Run from source
+```sh
+PYTHONPATH=src python3 -P -m lifeboat examples/starter
+```
+
+The example intentionally exits **1**. Its README documents a test command even though the example contains no test suite. This excerpt is from the [actual terminal report](examples/report.txt).
+
+```text
+[ok] Test instructions
+    Found a recognized test command in contributor documentation.
+    Evidence: README.md:5
+
+[todo] Release handover
+    Did not detect a named release guide or release instruction.
+    Searched: CONTRIBUTING.md, README.md
+    Next step: Write a RELEASE.md covering versioning, permissions, publishing and rollback.
+```
+
+## Install the CLI
+
+This is an alpha source distribution. From the Lifeboat directory, use a virtual environment.
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install -e .
-lifeboat /path/to/repository
+python -m pip install .
+lifeboat .
+lifeboat ../another-project --markdown > handover.md
+lifeboat ../another-project --json > findings.json
 ```
 
-Windows PowerShell activation uses `.venv\Scripts\Activate.ps1`.
+See the [quick start](docs/quickstart.md) for Windows, configuration and a rehearsal. View the generated [Markdown checklist](examples/report.md) and [JSON array](examples/report.json).
 
-For machine-readable output:
+## Read the report
 
-```sh
-lifeboat /path/to/repository --json
-```
+| Signal | What to verify |
+| --- | --- |
+| README and contribution guide | Can someone set up the project and submit a change? |
+| Security and license files | Does private reporting work? Are reuse terms clear? |
+| Test location and documented command | Can a newcomer reproduce the expected result? |
+| Release guide or instructions | Can a backup maintainer rehearse publishing and recovery? |
 
-Exit code is `1` when documentation gaps are found and `0` when all automated checks pass. Manual checks are always shown and do not change the exit code.
+A match is a clue. Check the cited path or line. A directory may be empty, a guide may be stale, and a missing file may be covered by a shared policy. The three manual checks always remain open for people to verify. There is no health score.
 
-## What it checks
+| Exit | Meaning |
+| --- | --- |
+| 0 | All enabled automated signals found |
+| 1 | At least one signal missing |
+| 2 | Invalid arguments, inaccessible input or unresolved evidence. Check stderr and any `unknown` findings first. |
 
-- README, contribution guidance, security reporting instructions, and license file
-- A conventional `tests/` or `test/` directory
-- Whether the README, contribution guide, or common release documents mention test and release instructions
-- Human handover and access recovery prompts that require a real drill
+Run `lifeboat --help` for options. Try `lifeboat . --skip release_guidance` for a project that never ships. Use [explicit TOML settings](docs/quickstart.md#configure-the-scope) for exclusions and custom guides. No policy is loaded from the target automatically.
 
-The text checks are intentionally simple and may miss valid documentation in unusual locations or wording. Review each result. Lifeboat must not be used to publish credentials or private account recovery details.
+## Use in a pull request
 
-## Development
+The [composite Action](action.yml) writes a Markdown job summary. Start in advisory mode. Read the [integration guide](docs/quickstart.md#github-actions) before enabling a required check. This local revision needs a reviewed public commit before other repositories can pin it.
 
-Install the project in editable mode, then run the checks:
+## Project
 
-```sh
-python -m pip install -e .
-python -m unittest discover -s tests -v
-python -m lifeboat --help
-python -m lifeboat .
-```
-
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [ROADMAP.md](ROADMAP.md).
+- [Contribute](CONTRIBUTING.md) or [report a security problem privately](SECURITY.md).
+- Read the [field evaluation](docs/evaluation.md), [roadmap](ROADMAP.md) and [release procedure](RELEASE.md).
+- [MIT license](LICENSE)
